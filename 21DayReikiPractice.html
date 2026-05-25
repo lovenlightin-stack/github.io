@@ -1,0 +1,121 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { BookOpen, Award, CheckCircle2, Play, Pause, RotateCcw, Heart, Calendar } from 'lucide-react';
+
+const TOTAL_DAYS = 21;
+
+export default function ReikiCompanion() {
+  const [currentDay, setCurrentDay] = useState(1);
+  const [isHealing, setIsHealing] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(30 * 60); // Default 30 mins
+  const [journalEntry, setJournalEntry] = useState('');
+  const [completedDays, setCompletedDays] = useState([]);
+  const [showConfetti, setShowConfetti] = useState(false);
+
+  useEffect(() => {
+    const saved = JSON.parse(localStorage.getItem('reiki_progress') || '{}');
+    if (saved.completedDays) setCompletedDays(saved.completedDays);
+    if (saved.currentDay) setCurrentDay(saved.currentDay);
+  }, []);
+
+  const saveProgress = (newCompleted) => {
+    const data = { completedDays: newCompleted, currentDay: Math.min(newCompleted.length + 1, TOTAL_DAYS) };
+    localStorage.setItem('reiki_progress', JSON.stringify(data));
+    setCompletedDays(newCompleted);
+    setCurrentDay(data.currentDay);
+  };
+
+  useEffect(() => {
+    let interval;
+    if (isHealing && timeLeft > 0) {
+      interval = setInterval(() => setTimeLeft((prev) => prev - 1), 1000);
+    } else if (timeLeft === 0 && isHealing) {
+      setIsHealing(false);
+      setShowConfetti(true);
+      if (!completedDays.includes(currentDay)) {
+        saveProgress([...completedDays, currentDay]);
+      }
+    }
+    return () => clearInterval(interval);
+  }, [isHealing, timeLeft]);
+
+  const formatTime = (seconds) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+  };
+
+  return (
+    <div className="min-h-screen bg-stone-50 text-stone-800 p-4 font-sans">
+      <div className="max-w-md mx-auto bg-white rounded-3xl shadow-xl overflow-hidden border border-stone-100">
+        <header className="bg-gradient-to-r from-teal-600 to-emerald-600 p-6 text-white">
+          <h1 className="text-2xl font-bold">LoveLight Reiki Journey</h1>
+          <p className="opacity-90 mt-1">21 Days of Self-Healing</p>
+        </header>
+
+        <div className="p-6">
+          <div className="flex justify-between items-center mb-8">
+            <h2 className="text-xl font-semibold">Day {currentDay} of {TOTAL_DAYS}</h2>
+            <div className="bg-teal-100 text-teal-700 px-3 py-1 rounded-full text-sm font-medium">
+              {completedDays.length} Days Completed
+            </div>
+          </div>
+
+          {}
+          <div className="flex flex-col items-center py-8 bg-stone-50 rounded-2xl mb-8">
+            <div className="text-6xl font-light text-teal-800 mb-6 font-mono">
+              {formatTime(timeLeft)}
+            </div>
+            <div className="flex gap-4">
+              <button 
+                onClick={() => setIsHealing(!isHealing)}
+                className={`flex items-center gap-2 px-8 py-3 rounded-full text-white font-semibold transition ${isHealing ? 'bg-amber-500' : 'bg-teal-600 hover:bg-teal-700'}`}
+              >
+                {isHealing ? <Pause size={20} /> : <Play size={20} />}
+                {isHealing ? 'Pause' : 'Start Practice'}
+              </button>
+              <button onClick={() => setTimeLeft(30 * 60)} className="p-3 bg-stone-200 rounded-full hover:bg-stone-300">
+                <RotateCcw size={20} />
+              </button>
+            </div>
+          </div>
+
+          {}
+          <div className="mb-8">
+            <label className="block text-sm font-medium text-stone-600 mb-2 flex items-center gap-2">
+              <BookOpen size={16} /> Daily Reflection
+            </label>
+            <textarea 
+              className="w-full p-4 border border-stone-200 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none"
+              placeholder="How do you feel after today's session?"
+              rows={3}
+              value={journalEntry}
+              onChange={(e) => setJournalEntry(e.target.value)}
+            />
+          </div>
+
+          {}
+          <div className="grid grid-cols-7 gap-2">
+            {Array.from({ length: TOTAL_DAYS }).map((_, i) => (
+              <div 
+                key={i} 
+                className={`h-8 w-full rounded-md flex items-center justify-center text-xs ${
+                  completedDays.includes(i + 1) 
+                    ? 'bg-teal-500 text-white' 
+                    : i + 1 === currentDay 
+                    ? 'bg-teal-100 border border-teal-500 text-teal-700'
+                    : 'bg-stone-100 text-stone-400'
+                }`}
+              >
+                {i + 1}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <footer className="p-4 text-center text-stone-400 text-xs border-t">
+          LoveLight Reiki • Trust the Flow
+        </footer>
+      </div>
+    </div>
+  );
+}
